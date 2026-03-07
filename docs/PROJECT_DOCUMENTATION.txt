@@ -1,0 +1,764 @@
+================================================================================
+        AI-BASED ADAPTIVE STUDENT SUPPORT SYSTEM
+              PROJECT DOCUMENTATION
+================================================================================
+
+Document Version: 2.0
+Date: February 18, 2026
+Project Name: AI-Based Adaptive Student Support System
+Developer: Bharani
+
+================================================================================
+                        TABLE OF CONTENTS
+================================================================================
+
+1. Project Overview
+2. Technology Stack
+3. Project Structure
+4. File Descriptions & Functionality
+5. Database Schema
+6. Features & Modules
+7. Installation Guide
+8. Usage Instructions
+
+================================================================================
+                    1. PROJECT OVERVIEW
+================================================================================
+
+The AI-Based Adaptive Student Support System is a comprehensive web application 
+designed to predict student dropout risk using machine learning and provide 
+actionable interventions. The system helps educational institutions identify 
+at-risk students early and take preventive measures.
+
+Key Objectives:
+• Predict student dropout probability using AI/ML models
+• Categorize students into Low, Medium, and High risk levels
+• Provide tailored intervention recommendations
+• Enable teachers and administrators to track student progress
+• Secure user authentication system
+
+================================================================================
+                    2. TECHNOLOGY STACK
+================================================================================
+
+FRONTEND:
+---------
+• Streamlit          - Python web application framework
+• HTML/CSS           - Custom styling and UI components
+• Matplotlib         - Data visualization and charts
+
+BACKEND:
+--------
+• Python 3.14        - Primary programming language
+• Pandas             - Data manipulation and analysis
+• NumPy              - Numerical computing
+• Joblib             - Model serialization/deserialization
+
+MACHINE LEARNING:
+-----------------
+• Scikit-learn       - ML library for prediction model
+• Logistic Regression - Classification algorithm for dropout prediction
+
+DATABASE:
+---------
+• MySQL              - Relational database management system
+• mysql-connector-python - Python MySQL driver
+
+SECURITY:
+---------
+• SHA-256            - Password hashing algorithm
+• Session Management - Streamlit session state
+• python-dotenv      - Environment variable management
+
+================================================================================
+                    3. PROJECT STRUCTURE
+================================================================================
+
+CodeCrafters/
+│
+├── app.py                     # Main application entry point
+├── .env                       # Environment variables (credentials)
+├── .gitignore                 # Git ignore rules
+├── requirements.txt           # Python dependencies
+├── README.md                  # Project readme
+│
+├── config/                    # Configuration management
+│   ├── __init__.py            # Package initializer
+│   └── config.py              # Database, App, and Model configs
+│
+├── backend/                   # Backend business logic
+│   ├── __init__.py            # Package initializer
+│   ├── auth.py                # User authentication module
+│   └── students.py            # Student management module
+│
+├── frontend/                  # Frontend components
+│   ├── __init__.py            # Package initializer
+│   └── styles.py              # Custom CSS styles
+│
+├── model/                     # Machine learning model files
+│   ├── __init__.py            # Package initializer
+│   ├── dropout_model.pkl      # Trained ML model
+│   └── features.pkl           # Model feature list
+│
+├── data/                      # Data files
+│   ├── README.txt             # Data folder description
+│   └── risk_output.csv        # Sample risk data
+│
+├── docs/                      # Documentation
+│   ├── README.txt             # Docs folder description
+│   ├── PROJECT_DOCUMENTATION.docx  # Word document
+│   └── PROJECT_DOCUMENTATION.txt   # Text document
+│
+├── .venv/                     # Python virtual environment
+│   ├── Scripts/               # Executable scripts
+│   └── Lib/                   # Installed packages
+│
+└── __pycache__/               # Python compiled files
+
+================================================================================
+                4. FILE DESCRIPTIONS & FUNCTIONALITY
+================================================================================
+
+--------------------------------------------------------------------------------
+FOLDER: config/ (Configuration Management)
+--------------------------------------------------------------------------------
+
+FILE: config/__init__.py
+------------------------
+PURPOSE:
+Package initializer that exports configuration classes.
+
+EXPORTS:
+• DatabaseConfig - Database connection settings
+• AppConfig - Application settings
+• ModelConfig - Model file paths
+
+FILE: config/config.py
+----------------------
+PURPOSE:
+Centralized configuration management using environment variables.
+Loads credentials from .env file for security.
+
+CLASSES:
+
+1. DatabaseConfig
+   - Loads MySQL credentials from .env file
+   - Properties: HOST, USER, PASSWORD, DATABASE, PORT
+   - Method: get_config() - Returns config dictionary
+
+2. AppConfig
+   - Application-level settings
+   - NAME: "AI-Based Adaptive Student Support System"
+   - VERSION: "2.0"
+   - DEBUG: False
+
+3. ModelConfig
+   - ML model file paths
+   - MODEL_PATH: "model/dropout_model.pkl"
+   - FEATURES_PATH: "model/features.pkl"
+
+--------------------------------------------------------------------------------
+FILE: .env (Environment Variables)
+--------------------------------------------------------------------------------
+
+PURPOSE:
+Stores sensitive credentials securely outside of source code.
+Should NOT be committed to version control.
+
+CONTENTS:
+```
+DB_HOST=localhost
+DB_USER=root
+DB_PASSWORD=bharani
+DB_NAME=user_auth
+DB_PORT=3306
+```
+
+SECURITY:
+• Listed in .gitignore to prevent accidental commits
+• Loaded by python-dotenv at runtime
+
+--------------------------------------------------------------------------------
+FOLDER: backend/ (Business Logic)
+--------------------------------------------------------------------------------
+
+FILE: backend/__init__.py
+-------------------------
+PURPOSE:
+Package initializer that exports authentication and student functions.
+
+EXPORTS:
+• Authentication: create_user, authenticate_user, init_db, hash_password, etc.
+• Students: add_student, delete_student, get_all_students, get_risk_counts, etc.
+
+FILE: backend/auth.py (Authentication Module - 145 lines)
+---------------------------------------------------------
+
+PURPOSE:
+Handles all user authentication operations including registration,
+login verification, and password security.
+
+IMPORTS:
+• Uses DatabaseConfig from config module
+• mysql-connector-python for database operations
+• hashlib for SHA-256 password hashing
+
+KEY FUNCTIONS:
+
+1. get_connection()
+   - Creates MySQL database connection using DatabaseConfig
+   - Returns: Connection object
+
+2. init_db()
+   - Creates 'user_auth' database if not exists
+   - Creates 'users' table with required schema
+   - Called on application startup
+
+3. hash_password(password)
+   - Hashes password using SHA-256 algorithm
+   - Returns: Hashed password string
+
+4. create_user(username, email, password, full_name, role)
+   - Validates unique username and email
+   - Stores hashed password in database
+   - Returns: (success: bool, message: str)
+
+5. authenticate_user(username, password)
+   - Verifies credentials against database
+   - Returns: (success: bool, user_data: dict)
+
+6. user_exists(username)
+   - Checks if username is already taken
+   - Returns: bool
+
+7. email_exists(email)
+   - Checks if email is already registered
+   - Returns: bool
+
+8. get_user_by_username(username)
+   - Retrieves complete user profile
+   - Returns: dict with user details
+
+FILE: backend/students.py (Student Management Module - 170 lines)
+-----------------------------------------------------------------
+
+PURPOSE:
+Manages all student-related database operations including CRUD operations
+and risk-based queries.
+
+IMPORTS:
+• Uses DatabaseConfig from config module
+• mysql-connector-python for database operations
+
+KEY FUNCTIONS:
+
+1. init_students_table()
+   - Creates 'students' table in database
+   - Stores student data and prediction results
+
+2. add_student(student_data, probability, risk_level, reason)
+   - Adds new student record with ML prediction
+   - Returns: (success: bool, message: str)
+
+3. update_student(student_id, student_data, probability, risk_level, reason)
+   - Updates existing student record
+   - Recalculates prediction on data change
+
+4. delete_student(student_id)
+   - Removes student from database
+   - Returns: (success: bool, message: str)
+
+5. get_all_students()
+   - Retrieves all students sorted by creation date
+   - Returns: List of student dictionaries
+
+6. get_students_by_risk(risk_level)
+   - Filters students by risk category
+   - Returns: List of students with specified risk
+
+7. get_student_by_id(student_id)
+   - Retrieves single student record
+   - Returns: Student dictionary or None
+
+8. get_risk_counts()
+   - Counts students in each risk category
+   - Returns: {"Low Risk": n, "Medium Risk": n, "High Risk": n}
+
+9. get_total_students()
+   - Returns total number of students in database
+
+--------------------------------------------------------------------------------
+FOLDER: frontend/ (UI Components)
+--------------------------------------------------------------------------------
+
+FILE: frontend/__init__.py
+--------------------------
+PURPOSE:
+Package initializer for frontend components.
+
+EXPORTS:
+• get_custom_css - Returns CSS styling string
+
+FILE: frontend/styles.py (CSS Styles Module)
+--------------------------------------------
+
+PURPOSE:
+Contains all custom CSS styling for the Streamlit application.
+Separated from main app for maintainability.
+
+KEY FUNCTION:
+
+1. get_custom_css()
+   - Returns complete CSS string with all styles
+   - Includes:
+     • Global styles and gradient backgrounds
+     • Card components (metric-card, student-card)
+     • Color-coded risk badges
+     • Button styles and animations
+     • Form styling
+     • Responsive design elements
+     • Authentication page styles
+
+CSS CLASSES:
+• .stApp - Main app gradient background
+• .metric-card, .metric-card-green, .metric-card-yellow, .metric-card-red
+• .card-gradient - General card with gradient border
+• .student-card, .student-card-low, .student-card-medium, .student-card-high
+• .risk-badge, .risk-low, .risk-medium, .risk-high
+• .auth-card, .auth-title, .auth-subtitle
+• .info-box, .success-box, .warning-box, .danger-box
+
+--------------------------------------------------------------------------------
+FILE: app.py (Main Application Entry Point)
+--------------------------------------------------------------------------------
+
+PURPOSE:
+The main application file that orchestrates the entire Streamlit web interface.
+Imports from organized modules and handles routing.
+
+IMPORTS:
+```python
+from backend.auth import create_user, authenticate_user, init_db
+from backend.students import add_student, delete_student, get_all_students, ...
+from frontend.styles import get_custom_css
+from config import ModelConfig, AppConfig
+```
+
+KEY FUNCTIONS:
+
+1. load_css()
+   - Loads custom CSS from frontend.styles module
+   - Applies styling to Streamlit app
+
+2. predict_dropout(student_data)
+   - Takes student data as input
+   - Uses ML model to predict dropout probability
+   - Returns: probability, risk_level, reason
+
+3. determine_reason(student_data)
+   - Analyzes student data to identify primary risk factor
+   - Categories: Academic Issue, Financial Issue, Demographic Influence
+
+4. sign_in()
+   - Renders the sign-in page UI
+   - Authenticates users via backend.auth module
+   - Manages session state for logged-in users
+
+5. sign_up()
+   - Renders the registration page UI
+   - Validates user input (email, password strength)
+   - Creates new user accounts via backend.auth module
+
+6. dashboard()
+   - Main dashboard with sidebar navigation
+   - Routes to appropriate section based on selection
+
+7. render_overview()
+   - Displays metrics cards and pie chart
+   - Shows recent students table
+
+8. render_add_student()
+   - Student registration form with 14 data points
+   - Real-time ML prediction on submission
+
+9. render_low_risk(), render_medium_risk(), render_high_risk()
+   - Risk-specific student management pages
+   - Tailored intervention recommendations
+
+UI FEATURES:
+• Gradient backgrounds (purple/blue theme)
+• Animated cards with shadows
+• Interactive pie charts
+• Color-coded risk badges
+• Responsive sidebar navigation
+• Balloons animation on success
+
+--------------------------------------------------------------------------------
+FOLDER: model/ (Machine Learning)
+--------------------------------------------------------------------------------
+
+FILE: model/dropout_model.pkl
+-----------------------------
+
+PURPOSE:
+Serialized Logistic Regression model trained to predict student dropout.
+
+MODEL DETAILS:
+• Algorithm: Logistic Regression
+• Library: Scikit-learn
+• Output: Probability of dropout (0 to 1)
+
+USAGE:
+```python
+from config import ModelConfig
+model = joblib.load(ModelConfig.MODEL_PATH)
+probability = model.predict_proba(features)[0][1]
+```
+
+FILE: model/features.pkl
+------------------------
+
+PURPOSE:
+Contains the list of 14 features required by the ML model.
+
+FEATURES LIST:
+1.  Age at enrollment
+2.  Mother's qualification
+3.  Father's qualification
+4.  Debtor (0/1)
+5.  Tuition fees up to date (0/1)
+6.  Scholarship holder (0/1)
+7.  Curricular units 1st sem (enrolled)
+8.  Curricular units 1st sem (approved)
+9.  Curricular units 1st sem (grade)
+10. Curricular units 1st sem (without evaluations)
+11. Curricular units 2nd sem (enrolled)
+12. Curricular units 2nd sem (approved)
+13. Curricular units 2nd sem (grade)
+14. Curricular units 2nd sem (without evaluations)
+
+--------------------------------------------------------------------------------
+FOLDER: data/ (Data Files)
+--------------------------------------------------------------------------------
+
+FILE: data/risk_output.csv
+--------------------------
+
+PURPOSE:
+Sample CSV file containing pre-calculated risk predictions for testing/reference.
+
+COLUMNS:
+• Probability - Dropout probability (0.0 to 1.0)
+• Risk_Level - Low Risk / Medium Risk / High Risk
+• Reason - Academic Issue / Financial Issue / Demographic Influence
+
+--------------------------------------------------------------------------------
+ROOT FILES
+--------------------------------------------------------------------------------
+
+FILE: requirements.txt
+----------------------
+
+PURPOSE:
+Lists all Python package dependencies for easy installation.
+
+CONTENTS:
+```
+streamlit>=1.28.0
+pandas>=2.0.0
+numpy>=1.24.0
+matplotlib>=3.7.0
+scikit-learn>=1.3.0
+joblib>=1.3.0
+mysql-connector-python>=8.0.0
+python-dotenv>=1.0.0
+```
+
+FILE: .gitignore
+----------------
+
+PURPOSE:
+Specifies files/folders to exclude from Git version control.
+
+EXCLUDES:
+• .env (sensitive credentials)
+• .venv/ (virtual environment)
+• __pycache__/ (compiled Python)
+• *.pyc, *.pyo files
+• IDE folders (.vscode/, .idea/)
+• Database files (*.db, *.sqlite3)
+
+FILE: README.md
+---------------
+
+PURPOSE:
+Project overview and quick start guide for developers.
+
+CONTENTS:
+• Project structure diagram
+• Quick start instructions
+• Tech stack summary
+• Feature list
+• Environment variables documentation
+
+================================================================================
+                    5. DATABASE SCHEMA
+================================================================================
+
+DATABASE NAME: user_auth
+
+--------------------------------------------------------------------------------
+TABLE: users
+--------------------------------------------------------------------------------
+
+| Column      | Type         | Constraints                    |
+|-------------|--------------|--------------------------------|
+| id          | INT          | PRIMARY KEY, AUTO_INCREMENT    |
+| username    | VARCHAR(100) | UNIQUE, NOT NULL               |
+| email       | VARCHAR(255) | UNIQUE, NOT NULL               |
+| password    | VARCHAR(255) | NOT NULL (SHA-256 hashed)      |
+| full_name   | VARCHAR(255) | -                              |
+| role        | VARCHAR(50)  | DEFAULT 'teacher'              |
+| created_at  | TIMESTAMP    | DEFAULT CURRENT_TIMESTAMP      |
+
+--------------------------------------------------------------------------------
+TABLE: students
+--------------------------------------------------------------------------------
+
+| Column                  | Type         | Constraints                 |
+|-------------------------|--------------|------------------------------|
+| id                      | INT          | PRIMARY KEY, AUTO_INCREMENT |
+| student_name            | VARCHAR(255) | NOT NULL                    |
+| student_id              | VARCHAR(50)  | UNIQUE, NOT NULL            |
+| age_at_enrollment       | INT          | -                           |
+| mothers_qualification   | INT          | -                           |
+| fathers_qualification   | INT          | -                           |
+| debtor                  | TINYINT      | DEFAULT 0                   |
+| tuition_fees_up_to_date | TINYINT      | DEFAULT 1                   |
+| scholarship_holder      | TINYINT      | DEFAULT 0                   |
+| cu_1st_sem_enrolled     | INT          | DEFAULT 0                   |
+| cu_1st_sem_approved     | INT          | DEFAULT 0                   |
+| cu_1st_sem_grade        | FLOAT        | DEFAULT 0                   |
+| cu_1st_sem_without_eval | INT          | DEFAULT 0                   |
+| cu_2nd_sem_enrolled     | INT          | DEFAULT 0                   |
+| cu_2nd_sem_approved     | INT          | DEFAULT 0                   |
+| cu_2nd_sem_grade        | FLOAT        | DEFAULT 0                   |
+| cu_2nd_sem_without_eval | INT          | DEFAULT 0                   |
+| probability             | FLOAT        | Dropout probability         |
+| risk_level              | VARCHAR(50)  | Low/Medium/High Risk        |
+| reason                  | VARCHAR(255) | Primary risk factor         |
+| created_at              | TIMESTAMP    | DEFAULT CURRENT_TIMESTAMP   |
+| updated_at              | TIMESTAMP    | ON UPDATE CURRENT_TIMESTAMP |
+
+================================================================================
+                    6. FEATURES & MODULES
+================================================================================
+
+MODULE 1: USER AUTHENTICATION
+-----------------------------
+• Secure sign-up with validation
+• Sign-in with credential verification
+• Password hashing (SHA-256)
+• Role-based access (Teacher, Admin, Counselor)
+• Session management
+
+MODULE 2: STUDENT MANAGEMENT
+----------------------------
+• Add new students with 14 data points
+• Real-time dropout prediction
+• Edit student information
+• Delete student records
+• Search and filter students
+
+MODULE 3: RISK PREDICTION
+-------------------------
+• Machine Learning-based prediction
+• Three risk categories:
+  - Low Risk (< 30% probability)
+  - Medium Risk (30-60% probability)
+  - High Risk (> 60% probability)
+• Automatic reason detection
+
+MODULE 4: DASHBOARD ANALYTICS
+-----------------------------
+• Total student count
+• Risk distribution pie chart
+• Recent students table
+• Category-wise student lists
+
+MODULE 5: INTERVENTION SYSTEM
+-----------------------------
+• Tailored recommendations per risk level
+• Academic support suggestions
+• Financial aid recommendations
+• Counseling referrals
+• Mark intervention completed
+
+================================================================================
+                    7. INSTALLATION GUIDE
+================================================================================
+
+PREREQUISITES:
+• Python 3.10 or higher
+• MySQL Server 8.0 or higher
+• pip (Python package manager)
+
+STEP 1: Clone/Download Project
+------------------------------
+Download the project folder to your local machine.
+
+STEP 2: Create Virtual Environment
+----------------------------------
+```bash
+python -m venv .venv
+```
+
+STEP 3: Activate Virtual Environment
+------------------------------------
+Windows:
+```bash
+.venv\Scripts\activate
+```
+
+Mac/Linux:
+```bash
+source .venv/bin/activate
+```
+
+STEP 4: Install Dependencies
+----------------------------
+```bash
+pip install -r requirements.txt
+```
+
+STEP 5: Configure Environment Variables
+---------------------------------------
+1. Open the .env file in the project root
+2. Update with your MySQL credentials:
+   ```
+   DB_HOST=localhost
+   DB_USER=your_username
+   DB_PASSWORD=your_password
+   DB_NAME=user_auth
+   DB_PORT=3306
+   ```
+
+STEP 6: Run Application
+-----------------------
+```bash
+streamlit run app.py
+```
+
+STEP 7: Access Application
+--------------------------
+Open browser and go to: http://localhost:8501
+
+================================================================================
+                    8. USAGE INSTRUCTIONS
+================================================================================
+
+FIRST TIME SETUP:
+1. Run the application
+2. Click "Create Account" on sign-in page
+3. Fill in registration details
+4. Sign in with new credentials
+
+ADDING STUDENTS:
+1. Navigate to "➕ Add Student"
+2. Fill in student details:
+   - Basic Information (Name, ID, Age)
+   - Parent Qualifications
+   - Financial Status
+   - Semester Performance
+3. Click "Predict & Add Student"
+4. View prediction results
+
+VIEWING RISK CATEGORIES:
+1. Click on risk category in sidebar
+2. Select student from dropdown
+3. View details and recommendations
+4. Mark intervention as completed
+
+ANALYTICS:
+1. Go to "📊 Overview"
+2. View total counts and distribution
+3. Review recent students table
+
+================================================================================
+                    APPENDIX: API REFERENCE
+================================================================================
+
+Configuration Classes (config/config.py):
+-----------------------------------------
+DatabaseConfig.get_config() -> dict
+AppConfig.NAME -> str
+AppConfig.VERSION -> str
+ModelConfig.MODEL_PATH -> str
+ModelConfig.FEATURES_PATH -> str
+
+Authentication Functions (backend/auth.py):
+-------------------------------------------
+create_user(username, email, password, full_name, role) -> (bool, str)
+authenticate_user(username, password) -> (bool, dict)
+hash_password(password) -> str
+init_db() -> None
+user_exists(username) -> bool
+email_exists(email) -> bool
+
+Student Functions (backend/students.py):
+----------------------------------------
+add_student(student_data, probability, risk_level, reason) -> (bool, str)
+update_student(student_id, student_data, probability, risk_level, reason) -> (bool, str)
+delete_student(student_id) -> (bool, str)
+get_all_students() -> list[dict]
+get_students_by_risk(risk_level) -> list[dict]
+get_risk_counts() -> dict
+get_total_students() -> int
+init_students_table() -> None
+
+Frontend Functions (frontend/styles.py):
+----------------------------------------
+get_custom_css() -> str
+
+Prediction Functions (app.py):
+------------------------------
+predict_dropout(student_data) -> (float, str, str)
+determine_reason(student_data) -> str
+
+================================================================================
+                    FOLDER ORGANIZATION RATIONALE
+================================================================================
+
+The project follows a modular architecture for easy maintenance:
+
+config/     - Centralized configuration management
+            - Credentials loaded from .env (not hardcoded)
+            - Easy to switch between environments
+
+backend/    - Business logic and database operations
+            - Authentication separated from student management
+            - Reusable across different frontends
+
+frontend/   - UI components and styling
+            - CSS separated for easier design updates
+            - Can be extended with more UI modules
+
+model/      - Machine learning artifacts
+            - Model can be retrained independently
+            - Features list maintained separately
+
+data/       - Data files and datasets
+            - Sample data for testing
+            - Can store exports and reports
+
+docs/       - All documentation
+            - Technical docs and user guides
+            - Version-controlled documentation
+
+================================================================================
+                         END OF DOCUMENT
+================================================================================
+
+© 2026 AI-Based Adaptive Student Support System
+Version 2.0 - Organized Folder Structure
+All Rights Reserved
