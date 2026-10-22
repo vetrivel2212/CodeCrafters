@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Dashboard</title>
+
+    <style>
+        body {
+            font-family: Arial;
+            background: linear-gradient(135deg, #43cea2, #185a9d);
+            color: white;
+            text-align: center;
+            padding-top: 100px;
+        }
+
+        select, button {
+            padding: 10px;
+            margin: 10px;
+            border-radius: 5px;
+            border: none;
+        }
+
+        button {
+            background: white;
+            color: black;
+            cursor: pointer;
+        }
+    </style>
+</head>
+
+<body>
+
+<h1>Welcome <span id="user"></span></h1>
+
+<h2>Select Domain</h2>
+
+<select id="domain">
+    <option>Data Structures</option>
+    <option>Algorithms</option>
+    <option>DBMS</option>
+    <option>Operating Systems</option>
+</select>
+
+<br>
+
+<button onclick="startTest()">Start Test</button>
+
+<script>
+document.getElementById("user").innerText = localStorage.getItem("user");
+
+function startTest() {
+    let domain = document.getElementById("domain").value;
+    localStorage.setItem("domain", domain);
+    window.location.href = "test.html";
+}
+</script>
+
+</body>
+</html>

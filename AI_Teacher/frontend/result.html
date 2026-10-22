@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Result</title>
+
+    <style>
+        body {
+            font-family: Arial;
+            background: linear-gradient(135deg, #43cea2, #185a9d);
+            color: white;
+            text-align: center;
+            padding-top: 100px;
+        }
+
+        .box {
+            background: white;
+            color: black;
+            padding: 30px;
+            border-radius: 12px;
+            width: 40%;
+            margin: auto;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+        }
+
+        button {
+            padding: 12px 20px;
+            margin: 15px;
+            border: none;
+            border-radius: 6px;
+            background: #185a9d;
+            color: white;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        button:hover {
+            background: #144a80;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="box">
+
+<h2>Your Score</h2>
+<h1 id="score"></h1>
+
+<h3 id="message"></h3>
+
+<button id="lessonBtn">Take Lessons</button>
+
+</div>
+
+<script>
+
+// 🔥 GET DATA
+let score = parseInt(localStorage.getItem("score"));
+let total = parseInt(localStorage.getItem("total"));
+let topic = localStorage.getItem("domain");
+
+// SHOW SCORE
+document.getElementById("score").innerText = score + " / " + total;
+
+// 🔥 CALCULATE PERCENTAGE
+let percentage = (score / total) * 100;
+
+let msg = "";
+let btn = document.getElementById("lessonBtn");
+let level = "";
+
+// 🔥 DECIDE LEVEL
+if(percentage < 50){
+    msg = "You need to improve in this topic 😅";
+    btn.innerText = "Take Basic Lessons";
+    level = "basic";
+}
+else if(percentage < 80){
+    msg = "Good in this topic 👍";
+    btn.innerText = "Take Medium Lessons";
+    level = "medium";
+}
+else{
+    msg = "Excellent in this topic 🔥";
+    btn.innerText = "Take Advanced Lessons";
+    level = "advanced";
+}
+
+// SHOW MESSAGE
+document.getElementById("message").innerText = msg;
+
+// 🔥 BUTTON ACTION (IMPORTANT)
+btn.onclick = () => {
+    localStorage.setItem("level", level);   // save level
+    window.location.href = "lesson.html";   // go to lesson page
+};
+
+</script>
+
+</body>
+</html>

@@ -36,3 +36,9 @@ class AppConfig:
 class ModelConfig:
     MODEL_PATH = os.getenv('MODEL_PATH', 'model/dropout_model.pkl')
     FEATURES_PATH = os.getenv('FEATURES_PATH', 'model/features.pkl')
+
+# Intervention Configuration (AI-Powered Academic Support)
+class InterventionConfig:
+    OLLAMA_URL = os.getenv('OLLAMA_URL', 'http://localhost:11434')
+    OLLAMA_MODEL = os.getenv('OLLAMA_MODEL', 'llama2')
+    INTERVENTION_ENABLED = os.getenv('INTERVENTION_ENABLED', 'True').lower() == 'true'

@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Test</title>
+
+    <style>
+        body {
+            font-family: Arial;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            text-align: center;
+            padding: 30px;
+        }
+
+        .card {
+            background: white;
+            color: black;
+            padding: 25px;
+            border-radius: 12px;
+            width: 60%;
+            margin: auto;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+        }
+
+        button {
+            padding: 10px 20px;
+            margin-top: 20px;
+            border: none;
+            border-radius: 6px;
+            background: #667eea;
+            color: white;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        button:hover {
+            background: #5a67d8;
+        }
+
+        .option {
+            margin: 12px;
+            text-align: left;
+            font-size: 16px;
+        }
+    </style>
+</head>
+
+<body>
+
+<h2 id="topic"></h2>
+
+<div class="card">
+    <h3 id="question">Generating questions... ⏳</h3>
+    <div id="options"></div>
+    <button onclick="nextQuestion()">Next</button>
+</div>
+
+<script>
+
+let questions = [];
+let current = 0;
+let score = 0;
+
+async function loadQuestions() {
+
+    let domain = localStorage.getItem("domain") || "Data Structures";
+    document.getElementById("topic").innerText = domain + " Test";
+
+    try {
+        let res = await fetch("http://127.0.0.1:5000/generate-questions", {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({topic: domain})
+        });
+
+        let data = await res.json();
+
+        console.log("RAW:", data.questions);
+
+        parseQuestions(data.questions);
+
+        if(questions.length === 0){
+            document.getElementById("question").innerText = "Failed to load questions ❌";
+            return;
+        }
+
+        showQuestion();
+
+    } catch (err) {
+        console.error(err);
+        document.getElementById("question").innerText = "Error loading questions ❌";
+    }
+}
+
+
+function parseQuestions(text) {
+
+    let blocks = text.split("Q").filter(b => b.trim() !== "");
+
+    blocks.forEach(block => {
+
+        let lines = block.split("\n").map(l => l.trim()).filter(l => l !== "");
+
+        let question = "";
+        let options = [];
+        let answer = "";
+
+        lines.forEach(line => {
+
+            if(line.includes("?")){
+                question = line.replace(/^\d+:\s*/, "");
+            }
+
+            if(line.match(/^[A-D]\./)){
+                options.push(line);
+            }
+
+            if(line.toLowerCase().includes("answer")){
+                answer = line.split(":")[1].trim();
+            }
+
+        });
+
+        if(question && options.length === 4){
+            questions.push({ question, options, answer });
+        }
+
+    });
+
+    console.log("PARSED:", questions.length);
+}
+
+
+function showQuestion() {
+
+    let q = questions[current];
+
+    document.getElementById("question").innerText =
+        `Q${current + 1}: ${q.question}`;
+
+    let optionsHTML = "";
+
+    q.options.forEach(opt => {
+        optionsHTML += `
+            <div class="option">
+                <input type="radio" name="opt" value="${opt[0]}"> ${opt}
+            </div>
+        `;
+    });
+
+    document.getElementById("options").innerHTML = optionsHTML;
+}
+
+
+function nextQuestion() {
+
+    let selected = document.querySelector('input[name="opt"]:checked');
+
+    if(!selected){
+        alert("Select an option da 😄");
+        return;
+    }
+
+    if(selected.value === questions[current].answer){
+        score++;
+    }
+
+    current++;
+
+    if(current < questions.length){
+        showQuestion();
+    } else {
+        localStorage.setItem("score", score);
+        localStorage.setItem("total", questions.length);
+        window.location.href = "result.html";
+    }
+}
+
+
+loadQuestions();
+
+</script>
+
+</body>
+</html>

@@ -1,6 +1,6 @@
 """
 Configuration package for the Student Support System.
 """
-from .config import DatabaseConfig, AppConfig, ModelConfig
+from .config import DatabaseConfig, AppConfig, ModelConfig, InterventionConfig
 
-__all__ = ['DatabaseConfig', 'AppConfig', 'ModelConfig']
+__all__ = ['DatabaseConfig', 'AppConfig', 'ModelConfig', 'InterventionConfig']

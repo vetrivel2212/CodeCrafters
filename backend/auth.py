@@ -41,9 +41,32 @@ def init_db():
             password VARCHAR(255) NOT NULL,
             full_name VARCHAR(255),
             role VARCHAR(50) DEFAULT 'teacher',
-            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            student_id VARCHAR(50),
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            UNIQUE KEY unique_student_id (student_id),
+            FOREIGN KEY (student_id) REFERENCES students(student_id) ON DELETE SET NULL
         )
     ''')
+    
+    # Add student_id column if it doesn't exist (for existing tables)
+    try:
+        cursor.execute("ALTER TABLE users ADD COLUMN student_id VARCHAR(50) UNIQUE NULL")
+    except mysql.connector.Error as e:
+        # Column already exists - this is fine
+        if "Duplicate column name" not in str(e):
+            pass
+    
+    # Add foreign key if it doesn't exist
+    try:
+        cursor.execute('''
+            ALTER TABLE users ADD CONSTRAINT fk_student_id 
+            FOREIGN KEY (student_id) REFERENCES students(student_id) ON DELETE SET NULL
+        ''')
+    except mysql.connector.Error as e:
+        # Constraint already exists - this is fine
+        if "Duplicate key name" not in str(e):
+            pass
+    
     conn.commit()
     conn.close()
 
@@ -51,9 +74,10 @@ def hash_password(password):
     """Hash a password using SHA-256."""
     return hashlib.sha256(password.encode()).hexdigest()
 
-def create_user(username, email, password, full_name="", role="teacher"):
+def create_user(username, email, password, full_name="", role="teacher", student_id=None):
     """
     Create a new user in the database.
+    For students: student_id links to an existing student record
     Returns: (success: bool, message: str)
     """
     conn = get_connection()
@@ -61,10 +85,17 @@ def create_user(username, email, password, full_name="", role="teacher"):
     
     try:
         hashed_password = hash_password(password)
+        
+        # If student, verify student_id exists
+        if role == "student" and student_id:
+            cursor.execute("SELECT id FROM students WHERE student_id = %s", (student_id,))
+            if not cursor.fetchone():
+                return False, f"Student ID {student_id} not found in the system!"
+        
         cursor.execute('''
-            INSERT INTO users (username, email, password, full_name, role)
-            VALUES (%s, %s, %s, %s, %s)
-        ''', (username, email, hashed_password, full_name, role))
+            INSERT INTO users (username, email, password, full_name, role, student_id)
+            VALUES (%s, %s, %s, %s, %s, %s)
+        ''', (username, email, hashed_password, full_name, role, student_id if role == "student" else None))
         conn.commit()
         return True, "Account created successfully!"
     except mysql.connector.IntegrityError as e:
@@ -72,14 +103,17 @@ def create_user(username, email, password, full_name="", role="teacher"):
             return False, "Username already exists!"
         elif "email" in str(e) or "users.email" in str(e):
             return False, "Email already registered!"
+        elif "student_id" in str(e):
+            return False, "This Student ID is already linked to an account!"
         else:
             return False, "An error occurred during registration."
     finally:
         conn.close()
 
-def authenticate_user(username, password):
+def authenticate_user(username, password, is_student=False):
     """
     Authenticate a user by username and password.
+    For students: username should be student_id
     Returns: (success: bool, user_data: dict or None)
     """
     conn = get_connection()
@@ -87,7 +121,7 @@ def authenticate_user(username, password):
     
     hashed_password = hash_password(password)
     cursor.execute('''
-        SELECT id, username, email, full_name, role FROM users
+        SELECT id, username, email, full_name, role, student_id FROM users
         WHERE username = %s AND password = %s
     ''', (username, hashed_password))
     
@@ -100,7 +134,8 @@ def authenticate_user(username, password):
             "username": user[1],
             "email": user[2],
             "full_name": user[3],
-            "role": user[4]
+            "role": user[4],
+            "student_id": user[5]
         }
     return False, None
 

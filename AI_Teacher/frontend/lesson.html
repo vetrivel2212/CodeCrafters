@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Lessons</title>
+
+    <style>
+        body {
+            font-family: Arial;
+            background: linear-gradient(135deg, #ff9a9e, #fad0c4);
+            padding: 30px;
+            text-align: center;
+        }
+
+        .box {
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            width: 70%;
+            margin: auto;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+            text-align: left;
+        }
+
+        pre {
+            white-space: pre-wrap;
+            line-height: 1.6;
+        }
+
+        .back-btn {
+            margin-top: 20px;
+            padding: 10px 20px;
+            background: #ff6f61;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        .back-btn:hover {
+            background: #e85b50;
+        }
+    </style>
+</head>
+
+<body>
+
+<h1 id="title"></h1>
+
+<div class="box">
+    <pre id="lesson">Loading lesson... ⏳</pre>
+</div>
+
+<button class="back-btn" onclick="goBack()">Back to Dashboard</button>
+
+<script>
+
+// ✅ LOAD LESSON
+async function loadLesson(){
+
+    let topic = localStorage.getItem("domain");
+    let level = localStorage.getItem("level");
+
+    document.getElementById("title").innerText =
+        topic + " - " + level.toUpperCase() + " Lesson";
+
+    let res = await fetch("http://127.0.0.1:5000/get-lesson", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({topic, level})
+    });
+
+    let data = await res.json();
+
+    document.getElementById("lesson").innerText = data.lesson;
+}
+
+// BACK
+function goBack(){
+    window.location.href = "dashboard.html";
+}
+
+loadLesson();
+
+</script>
+
+</body>
+</html>

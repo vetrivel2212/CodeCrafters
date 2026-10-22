@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>AI Teacher</title>
+
+    <style>
+        body {
+            font-family: Arial;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+        }
+
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            width: 300px;
+            text-align: center;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+        }
+
+        input {
+            width: 90%;
+            padding: 10px;
+            margin: 10px;
+            border-radius: 5px;
+            border: 1px solid #ccc;
+        }
+
+        button {
+            width: 95%;
+            padding: 10px;
+            margin-top: 10px;
+            border: none;
+            background: #667eea;
+            color: white;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #5a67d8;
+        }
+
+        .toggle {
+            margin-top: 10px;
+            color: blue;
+            cursor: pointer;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h2 id="title">Login</h2>
+
+    <input id="username" placeholder="Username">
+    <input id="password" type="password" placeholder="Password">
+
+    <button onclick="submitForm()">Submit</button>
+
+    <p class="toggle" onclick="toggleForm()">Don't have account? Register</p>
+
+</div>
+
+<script>
+
+let isLogin = true;
+
+function toggleForm() {
+    isLogin = !isLogin;
+
+    document.getElementById("title").innerText = isLogin ? "Login" : "Register";
+    document.querySelector(".toggle").innerText =
+        isLogin ? "Don't have account? Register" : "Already have account? Login";
+}
+
+async function submitForm() {
+
+    let username = document.getElementById("username").value;
+    let password = document.getElementById("password").value;
+
+    let url = isLogin ? "http://127.0.0.1:5000/login"
+                      : "http://127.0.0.1:5000/register";
+
+    let res = await fetch(url, {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({username, password})
+    });
+
+    let data = await res.json();
+
+    alert(data.message);
+
+    if (data.message.includes("successful")) {
+        localStorage.setItem("user", username);
+        window.location.href = "dashboard.html";
+    }
+}
+
+</script>
+
+</body>
+</html>
